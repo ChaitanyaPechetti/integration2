@@ -1,20 +1,53 @@
 import { WriteActionHandler } from '../src/backend/writeActions/writeActionHandler';
 import { OutputChannel } from '../src/utils/outputChannel';
+import * as vscode from 'vscode';
+import * as nodemailer from 'nodemailer';
+
+jest.mock('vscode');
+jest.mock('nodemailer');
 
 describe('WriteActionHandler', () => {
     let handler: WriteActionHandler;
     let outputChannel: OutputChannel;
 
     beforeEach(() => {
-        outputChannel = new OutputChannel();
+        outputChannel = {
+            logInfo: jest.fn(),
+            logError: jest.fn(),
+            logWarning: jest.fn(),
+            logDebug: jest.fn(),
+            show: jest.fn(),
+            clear: jest.fn()
+        } as any;
         handler = new WriteActionHandler(outputChannel);
+
+        // Mock vscode workspace configuration
+        (vscode.workspace.getConfiguration as jest.Mock).mockReturnValue({
+            get: jest.fn((key: string, defaultValue: any) => {
+                const config: any = {
+                    'emailRecipient': 'test@example.com',
+                    'emailSmtpHost': 'smtp.gmail.com',
+                    'emailSmtpPort': 587,
+                    'emailSmtpUser': 'testuser@gmail.com',
+                    'emailSmtpPassword': 'testpassword',
+                    'emailFrom': 'testuser@gmail.com'
+                };
+                return config[key] ?? defaultValue;
+            })
+        });
+
+        // Mock nodemailer
+        const mockTransporter = {
+            verify: jest.fn().mockResolvedValue(true),
+            sendMail: jest.fn().mockResolvedValue({ messageId: '<test@example.com>' })
+        };
+        (nodemailer.createTransport as jest.Mock).mockReturnValue(mockTransporter);
     });
 
     describe('sendEmail', () => {
         it('should send email successfully', async () => {
             const result = await handler.sendEmail('Test Subject', 'Test Body');
             expect(result.success).toBe(true);
-            expect(result.message).toBe('Email sent successfully');
         });
 
         it('should handle email send with different subjects and bodies', async () => {

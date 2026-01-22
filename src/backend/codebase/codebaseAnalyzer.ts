@@ -115,7 +115,7 @@ export interface ImportGraph {
 }
 
 export interface CallGraph {
-    [function: string]: string[];
+    [functionName: string]: string[];
 }
 
 export interface InheritanceNode {

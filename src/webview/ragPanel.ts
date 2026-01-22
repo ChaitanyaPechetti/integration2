@@ -1268,6 +1268,9 @@ export class RAGPanel {
             const queryRouter = new CodebaseQueryRouter();
             const queryAnalysis = queryRouter.detectCodebaseQuery(sanitized);
             
+            // Get topK configuration early (before it's used)
+            const topK = vscode.workspace.getConfiguration('ragAgent').get<number>('topK', 5);
+            
             let codebaseDocs: DocumentRecord[] = [];
             if (queryAnalysis.isCodebaseQuery && queryAnalysis.confidence > 0.5) {
                 this.outputChannel.logInfo(`[Codebase Query] Detected codebase query (confidence: ${queryAnalysis.confidence}, type: ${queryAnalysis.type})`);
@@ -1657,7 +1660,6 @@ export class RAGPanel {
             // #region agent log
             fetch('http://127.0.0.1:7243/ingest/8917821b-0802-4d8d-88ee-59c8f36c87a5',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'ragPanel.ts:1252',message:'before retrieval',data:{query:sanitized.substring(0,50)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
             // #endregion
-            const topK = vscode.workspace.getConfiguration('ragAgent').get<number>('topK', 5);
             let internalDocs = await this.retriever.retrieveInternal(sanitized, topK);
             
             // Merge codebase docs with regular internal docs (prioritize codebase)

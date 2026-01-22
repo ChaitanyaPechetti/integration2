@@ -163,7 +163,7 @@ export class ContextBuilder {
             }
             
             if (otherDocs.length > 0) {
-                context += 'Other Knowledge:\n';
+                context += 'Internal Knowledge:\n';
                 otherDocs.forEach((doc, idx) => {
                     context += `[Internal ${idx + 1}]\n${doc.content}\n\n`;
                 });
@@ -171,7 +171,7 @@ export class ContextBuilder {
         } else {
             // GUARANTEE: If no internal docs, try to provide codebase overview
             // This will be handled by guaranteed retriever, but we can add a note here
-            const allDocs = Array.from((externalMemory as any).documents?.values() || []);
+            const allDocs = externalMemory ? Array.from((externalMemory as any).documents?.values() || []) as DocumentRecord[] : [];
             const codebaseDocs = allDocs.filter((d: DocumentRecord) => d.metadata?.source === 'codebase');
             if (codebaseDocs.length > 0) {
                 context += 'Codebase Overview:\n';
